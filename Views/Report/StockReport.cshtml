@@ -1,0 +1,103 @@
+@model IEnumerable<InventoryManagementSystem.ViewModels.StockSummaryRow>
+@using InventoryManagementSystem.Models
+
+@{
+    ViewData["Title"] = "Stock Report";
+    var categories = ViewBag.Categories as List<Category> ?? new();
+    var products = ViewBag.Products as List<Product> ?? new();
+}
+
+<div class="erp-page-header">
+    <div>
+        <h1 class="erp-page-title">Stock Report</h1>
+        <p class="erp-page-subtitle">Product inventory summary showing opening, purchased, sold, and current stock.</p>
+    </div>
+    <button type="button" class="btn btn-erp-primary no-print" onclick="window.print()">Print Report</button>
+</div>
+
+<form method="get" asp-action="StockReport" class="erp-panel mb-3 p-3 no-print">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-6 col-md-3">
+            <label class="form-label erp-form-label mb-1">Category</label>
+            <select name="categoryId" class="form-select erp-form-control" data-erp-select="true" data-erp-searchable="true" data-erp-search-placeholder="Search category...">
+                <option value="">All Categories</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.CategoryId" selected="@(ViewBag.CategoryId != null && (int)ViewBag.CategoryId == c.CategoryId)">@c.CategoryName</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label erp-form-label mb-1">Product</label>
+            <select name="productId" class="form-select erp-form-control" data-erp-select="true" data-erp-searchable="true" data-erp-search-placeholder="Search product...">
+                <option value="">All Products</option>
+                @foreach (var p in products)
+                {
+                    <option value="@p.ProductId" selected="@(ViewBag.ProductId != null && (int)ViewBag.ProductId == p.ProductId)">@p.ProductName (@p.ProductCode)</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-2">
+            <label class="form-label erp-form-label mb-1">Stock Status</label>
+            <select name="status" class="form-select erp-form-control" data-erp-select="true">
+                <option value="">All Status</option>
+                <option value="In Stock" selected="@(ViewBag.Status?.ToString() == "In Stock")">In Stock</option>
+                <option value="Low Stock" selected="@(ViewBag.Status?.ToString() == "Low Stock")">Low Stock</option>
+                <option value="Out of Stock" selected="@(ViewBag.Status?.ToString() == "Out of Stock")">Out of Stock</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-erp-primary flex-grow-1" style="height:38px;">Generate</button>
+            <a asp-action="StockReport" class="btn btn-erp-secondary" style="height:38px;">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="erp-table-wrap">
+    <div class="table-responsive">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Unit</th>
+                    <th class="text-end">Opening</th>
+                    <th class="text-end">Purchased</th>
+                    <th class="text-end">Sold</th>
+                    <th class="text-end">Current Stock</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    foreach (var r in Model)
+                    {
+                        <tr>
+                            <td><span class="fw-semibold">@r.ProductName</span> <small class="text-muted">(@r.ProductCode)</small></td>
+                            <td>@r.CategoryName</td>
+                            <td>@r.Unit</td>
+                            <td class="text-end">@r.OpeningStock.ToString("0.###")</td>
+                            <td class="text-end">@r.TotalPurchased.ToString("0.###")</td>
+                            <td class="text-end">@r.TotalSold.ToString("0.###")</td>
+                            <td class="text-end fw-bold">@r.CurrentStock.ToString("0.###")</td>
+                            <td>@r.StockStatus</td>
+                        </tr>
+                    }
+                    <tr class="table-light fw-bold">
+                        <td colspan="3" class="text-end">Totals</td>
+                        <td class="text-end">@Model.Sum(x => x.OpeningStock).ToString("0.###")</td>
+                        <td class="text-end">@Model.Sum(x => x.TotalPurchased).ToString("0.###")</td>
+                        <td class="text-end">@Model.Sum(x => x.TotalSold).ToString("0.###")</td>
+                        <td class="text-end">@Model.Sum(x => x.CurrentStock).ToString("0.###")</td>
+                        <td></td>
+                    </tr>
+                }
+                else
+                {
+                    <tr><td colspan="8" class="text-center py-4 text-muted">No stock records found.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

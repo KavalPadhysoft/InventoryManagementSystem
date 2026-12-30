@@ -1,0 +1,122 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var isMasterActive = currentController is "Category" or "Product" or "Supplier" or "Customer";
+    var isTxnActive = currentController is "Purchase" or "Sale";
+    var isInventoryActive = currentController is "Stock";
+    var isReportActive = currentController is "Report";
+}
+
+<nav class="navbar navbar-expand-lg erp-navbar navbar-dark">
+    <div class="container-xl">
+
+        <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+            <span class="erp-brand-badge">IMS</span>
+            <span>Inventory ERP</span>
+        </a>
+
+        <button class="navbar-toggler border-0 shadow-none" type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#erpNavbar"
+                aria-controls="erpNavbar"
+                aria-expanded="false"
+                aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="erpNavbar">
+
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1 ms-lg-3">
+
+                <li class="nav-item">
+                    <a class="nav-link @(currentController == "Home" ? "active" : "")"
+                       asp-controller="Home" asp-action="Index">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle @(isMasterActive ? "active" : "")"
+                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Master
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item @(currentController == "Category" ? "active" : "")" asp-controller="Category" asp-action="Index">Categories</a></li>
+                        <li><a class="dropdown-item @(currentController == "Product" ? "active" : "")" asp-controller="Product" asp-action="Index">Products</a></li>
+                        <li><a class="dropdown-item @(currentController == "Supplier" ? "active" : "")" asp-controller="Supplier" asp-action="Index">Suppliers</a></li>
+                        <li><a class="dropdown-item @(currentController == "Customer" ? "active" : "")" asp-controller="Customer" asp-action="Index">Customers</a></li>
+                    </ul>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle @(isTxnActive ? "active" : "")"
+                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Transactions
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item @(currentController == "Purchase" ? "active" : "")" asp-controller="Purchase" asp-action="Index">Purchases</a></li>
+                        <li><a class="dropdown-item @(currentController == "Sale" ? "active" : "")" asp-controller="Sale" asp-action="Index">Sales</a></li>
+                    </ul>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle @(isInventoryActive ? "active" : "")"
+                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Inventory
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" asp-controller="Stock" asp-action="Index">Stock Summary</a></li>
+                        <li><a class="dropdown-item" asp-controller="Stock" asp-action="Ledger">Stock Ledger</a></li>
+                        <li><a class="dropdown-item" asp-controller="Stock" asp-action="Adjustment">Stock Adjustment</a></li>
+                    </ul>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle @(isReportActive ? "active" : "")"
+                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Reports
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" asp-controller="Report" asp-action="PurchaseReport">Purchase Report</a></li>
+                        <li><a class="dropdown-item" asp-controller="Report" asp-action="SalesReport">Sales Report</a></li>
+                        <li><a class="dropdown-item" asp-controller="Report" asp-action="StockReport">Stock Report</a></li>
+                    </ul>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Settings
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item disabled" href="#">Users</a></li>
+                        <li><a class="dropdown-item disabled" href="#">Roles</a></li>
+                        <li><a class="dropdown-item disabled" href="#">Company Settings</a></li>
+                    </ul>
+                </li>
+
+            </ul>
+
+            <div class="erp-user-bar">
+                <span class="erp-user-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    <span>@User.Identity?.Name</span>
+                </span>
+
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="erp-btn-logout">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</nav>

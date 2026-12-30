@@ -1,0 +1,87 @@
+@model IEnumerable<InventoryManagementSystem.Models.Purchase>
+@using InventoryManagementSystem.Models
+
+@{
+    ViewData["Title"] = "Purchase Report";
+    var suppliers = ViewBag.Suppliers as List<Supplier> ?? new();
+}
+
+<div class="erp-page-header">
+    <div>
+        <h1 class="erp-page-title">Purchase Report</h1>
+        <p class="erp-page-subtitle">Supplier purchase totals, paid amounts, and outstanding balances.</p>
+    </div>
+    <button type="button" class="btn btn-erp-primary no-print" onclick="window.print()">Print Report</button>
+</div>
+
+<form method="get" asp-action="PurchaseReport" class="erp-panel mb-3 p-3 no-print">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-6 col-md-3">
+            <label class="form-label erp-form-label mb-1">From Date</label>
+            <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control erp-form-control" style="height:38px;" />
+        </div>
+        <div class="col-12 col-sm-6 col-md-3">
+            <label class="form-label erp-form-label mb-1">To Date</label>
+            <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control erp-form-control" style="height:38px;" />
+        </div>
+        <div class="col-12 col-sm-6 col-md-3">
+            <label class="form-label erp-form-label mb-1">Supplier</label>
+            <select name="supplierId" class="form-select erp-form-control" data-erp-select="true" data-erp-searchable="true" data-erp-search-placeholder="Search supplier...">
+                <option value="">All Suppliers</option>
+                @foreach (var s in suppliers)
+                {
+                    <option value="@s.SupplierId" selected="@(ViewBag.SupplierId != null && (int)ViewBag.SupplierId == s.SupplierId)">@s.SupplierName</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-erp-primary flex-grow-1" style="height:38px;">Generate</button>
+            <a asp-action="PurchaseReport" class="btn btn-erp-secondary" style="height:38px;">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="erp-table-wrap">
+    <div class="table-responsive">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    <th>Purchase #</th>
+                    <th>Supplier</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th class="text-end">Grand Total</th>
+                    <th class="text-end">Paid</th>
+                    <th class="text-end">Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    foreach (var p in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-erp-primary">@p.PurchaseNumber</td>
+                            <td>@p.Supplier?.SupplierName</td>
+                            <td>@p.PurchaseDate.ToString("dd MMM yyyy")</td>
+                            <td>@p.Status</td>
+                            <td class="text-end">@p.GrandTotal.ToString("N2")</td>
+                            <td class="text-end">@p.PaidAmount.ToString("N2")</td>
+                            <td class="text-end">@p.BalanceAmount.ToString("N2")</td>
+                        </tr>
+                    }
+                    <tr class="table-light fw-bold">
+                        <td colspan="4" class="text-end">Totals</td>
+                        <td class="text-end">@Model.Sum(x => x.GrandTotal).ToString("N2")</td>
+                        <td class="text-end">@Model.Sum(x => x.PaidAmount).ToString("N2")</td>
+                        <td class="text-end">@Model.Sum(x => x.BalanceAmount).ToString("N2")</td>
+                    </tr>
+                }
+                else
+                {
+                    <tr><td colspan="7" class="text-center py-4 text-muted">No purchase records found for the selected criteria.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

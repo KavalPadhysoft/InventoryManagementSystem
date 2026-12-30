@@ -1,0 +1,219 @@
+@model InventoryManagementSystem.Models.Customer
+
+<form id="customerForm"
+      asp-controller="Customer"
+      asp-action="Save"
+      method="post"
+      novalidate>
+
+    @Html.AntiForgeryToken()
+
+    <input type="hidden" asp-for="CustomerId" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="alert alert-danger py-2 px-3 small mb-3"
+         role="alert"></div>
+
+    <div class="row g-3">
+
+        <div class="col-12 col-md-6">
+            <label asp-for="CustomerCode" class="form-label erp-form-label">
+                Customer Code<span class="erp-required">*</span>
+            </label>
+            <input asp-for="CustomerCode"
+                   class="form-control erp-form-control erp-uppercase"
+                   placeholder="e.g. CUS-001"
+                   maxlength="30"
+                   autocomplete="off" />
+            <span asp-validation-for="CustomerCode" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label asp-for="CustomerName" class="form-label erp-form-label">
+                Customer Name<span class="erp-required">*</span>
+            </label>
+            <input asp-for="CustomerName"
+                   class="form-control erp-form-control"
+                   placeholder="Enter customer name"
+                   maxlength="150"
+                   autocomplete="off" />
+            <span asp-validation-for="CustomerName" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label asp-for="ContactPerson" class="form-label erp-form-label">
+                Contact Person
+            </label>
+            <input asp-for="ContactPerson"
+                   class="form-control erp-form-control"
+                   placeholder="Enter contact person name"
+                   maxlength="100"
+                   autocomplete="off" />
+            <span asp-validation-for="ContactPerson" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label asp-for="Email" class="form-label erp-form-label">
+                Email<span class="erp-required">*</span>
+            </label>
+            <input asp-for="Email"
+                   type="email"
+                   class="form-control erp-form-control"
+                   placeholder="customer@company.com"
+                   maxlength="254"
+                   autocomplete="off" />
+            <span asp-validation-for="Email" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label asp-for="MobileNumber" class="form-label erp-form-label">
+                Mobile Number<span class="erp-required">*</span>
+            </label>
+            <input asp-for="MobileNumber"
+                   type="tel"
+                   inputmode="numeric"
+                   maxlength="10"
+                   class="form-control erp-form-control erp-digits-only"
+                   placeholder="10-digit mobile (6-9...)"
+                   autocomplete="off" />
+            <span asp-validation-for="MobileNumber" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label asp-for="AlternateMobileNumber" class="form-label erp-form-label">
+                Alternate Mobile Number
+            </label>
+            <input asp-for="AlternateMobileNumber"
+                   type="tel"
+                   inputmode="numeric"
+                   maxlength="10"
+                   class="form-control erp-form-control erp-digits-only"
+                   placeholder="Optional 10-digit mobile"
+                   autocomplete="off" />
+            <span asp-validation-for="AlternateMobileNumber" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label asp-for="GSTNumber" class="form-label erp-form-label">
+                GST Number
+            </label>
+            <input asp-for="GSTNumber"
+                   class="form-control erp-form-control erp-uppercase"
+                   placeholder="e.g. 24ABCDE1234F1Z5"
+                   maxlength="15"
+                   autocomplete="off" />
+            <span asp-validation-for="GSTNumber" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label asp-for="CreditLimit" class="form-label erp-form-label">
+                Credit Limit
+            </label>
+            <input asp-for="CreditLimit"
+                   type="number"
+                   step="0.01"
+                   min="0"
+                   class="form-control erp-form-control"
+                   placeholder="0.00" />
+            <span asp-validation-for="CreditLimit" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label asp-for="OpeningBalance" class="form-label erp-form-label">
+                Opening Balance
+            </label>
+            <input asp-for="OpeningBalance"
+                   type="number"
+                   step="0.01"
+                   min="0"
+                   class="form-control erp-form-control"
+                   placeholder="0.00" />
+            <span asp-validation-for="OpeningBalance" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12">
+            <label asp-for="Address" class="form-label erp-form-label">
+                Address
+            </label>
+            <textarea asp-for="Address"
+                      class="form-control erp-form-control"
+                      rows="2"
+                      maxlength="500"
+                      placeholder="Enter street address (optional)"></textarea>
+            <span asp-validation-for="Address" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label asp-for="City" class="form-label erp-form-label">City</label>
+            <input asp-for="City"
+                   class="form-control erp-form-control"
+                   placeholder="City"
+                   maxlength="100" />
+            <span asp-validation-for="City" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label asp-for="State" class="form-label erp-form-label">State</label>
+            <input asp-for="State"
+                   class="form-control erp-form-control"
+                   placeholder="State"
+                   maxlength="100" />
+            <span asp-validation-for="State" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label asp-for="Pincode" class="form-label erp-form-label">Pincode</label>
+            <input asp-for="Pincode"
+                   type="text"
+                   inputmode="numeric"
+                   maxlength="6"
+                   class="form-control erp-form-control erp-digits-only"
+                   placeholder="6-digit PIN" />
+            <span asp-validation-for="Pincode" class="text-danger field-validation-error"></span>
+        </div>
+
+        <div class="col-12">
+            <div class="erp-status-box">
+                <div>
+                    <div class="fw-semibold small" id="customerStatusLabel">
+                        @(Model.IsActive ? "Active" : "Inactive")
+                    </div>
+                    <div class="text-muted" style="font-size: 0.78rem;">
+                        Toggle to enable or disable this customer
+                    </div>
+                </div>
+                <div class="form-check form-switch m-0">
+                    <input asp-for="IsActive"
+                           class="form-check-input"
+                           id="customerIsActiveSwitch"
+                           role="switch" />
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="erp-modal-form-footer">
+        <button type="button"
+                class="btn btn-erp-secondary"
+                data-bs-dismiss="modal">
+            Cancel
+        </button>
+
+        <button type="submit"
+                id="btnSaveCustomer"
+                class="btn btn-erp-primary">
+            <span class="spinner-border spinner-border-sm d-none"
+                  id="saveCustomerSpinner"
+                  role="status"
+                  aria-hidden="true"></span>
+            <svg id="saveCustomerIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                <polyline points="17 21 17 13 7 13 7 21"/>
+                <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            <span id="saveCustomerText">Save Customer</span>
+        </button>
+    </div>
+
+</form>

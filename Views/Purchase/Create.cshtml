@@ -1,0 +1,255 @@
+@model InventoryManagementSystem.ViewModels.PurchaseFormViewModel
+@using System.Text.Json
+
+@{
+    var isEdit = Model.PurchaseId > 0;
+    ViewData["Title"] = isEdit ? "Edit Draft Purchase" : "New Purchase";
+    var productsJson = JsonSerializer.Serialize(ViewBag.Products ?? new List<object>());
+}
+
+<div class="erp-page-header">
+    <div>
+        <h1 class="erp-page-title">@ViewData["Title"]</h1>
+        <p class="erp-page-subtitle">Record supplier purchase items. Stock updates only when posted.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-erp-secondary">Back to Purchases</a>
+</div>
+
+<form id="purchaseForm" asp-action="Save" method="post" novalidate>
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="PurchaseId" />
+    <input type="hidden" asp-for="PostImmediately" id="postImmediatelyField" value="false" />
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 small mb-3" role="alert"></div>
+
+    <!-- Purchase Header -->
+    <div class="erp-panel p-4 mb-3">
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <label asp-for="PurchaseNumber" class="form-label erp-form-label">Purchase Number</label>
+                <input asp-for="PurchaseNumber" class="form-control erp-form-control" readonly />
+            </div>
+            <div class="col-12 col-md-4">
+                <label asp-for="PurchaseDate" class="form-label erp-form-label">Purchase Date<span class="erp-required">*</span></label>
+                <input asp-for="PurchaseDate" type="date" class="form-control erp-form-control" />
+                <span asp-validation-for="PurchaseDate" class="text-danger field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-4">
+                <label asp-for="SupplierId" class="form-label erp-form-label">Supplier<span class="erp-required">*</span></label>
+                <select asp-for="SupplierId"
+                        asp-items="@(ViewBag.SupplierList as SelectList)"
+                        class="form-select erp-form-control"
+                        data-erp-select="true"
+                        data-erp-searchable="true"
+                        data-erp-search-placeholder="Search supplier...">
+                    <option value="">-- Select Supplier --</option>
+                </select>
+                <span asp-validation-for="SupplierId" class="text-danger field-validation-error"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Notes" class="form-label erp-form-label">Notes</label>
+                <textarea asp-for="Notes" class="form-control erp-form-control" rows="2" placeholder="Optional purchase notes..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Entry Grid -->
+    <div class="erp-panel mb-3">
+        <div class="erp-panel-header">
+            <h2 class="erp-panel-title">Purchase Items</h2>
+            <button type="button" class="btn btn-erp-primary btn-sm" onclick="addPurchaseRow()">
+                + Add Item
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="erp-table" id="purchaseItemsTable">
+                <thead>
+                    <tr>
+                        <th style="min-width: 240px;">Product</th>
+                        <th style="width: 80px;">Unit</th>
+                        <th style="width: 110px;">Quantity</th>
+                        <th style="width: 125px;">Purchase Price</th>
+                        <th style="width: 110px;">Discount</th>
+                        <th style="width: 90px;">Tax %</th>
+                        <th style="width: 110px;" class="text-end">Tax Amt</th>
+                        <th style="width: 120px;" class="text-end">Line Total</th>
+                        <th style="width: 60px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="purchaseItemsBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Totals Summary -->
+    <div class="row g-3 justify-content-end">
+        <div class="col-12 col-md-5 col-lg-4">
+            <div class="erp-panel p-3">
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">SubTotal</span>
+                    <strong id="lblSubTotal">0.00</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Total Discount</span>
+                    <strong id="lblDiscount" class="text-danger">0.00</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Total Tax</span>
+                    <strong id="lblTax">0.00</strong>
+                </div>
+                <hr class="my-2" />
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="fw-bold">Grand Total</span>
+                    <strong id="lblGrandTotal" class="fs-5 text-erp-primary">0.00</strong>
+                </div>
+                <div class="mb-2">
+                    <label asp-for="PaidAmount" class="form-label erp-form-label mb-1">Paid Amount</label>
+                    <input asp-for="PaidAmount" id="paidAmountInput" type="number" step="0.01" min="0" class="form-control erp-form-control text-end" />
+                    <span asp-validation-for="PaidAmount" class="text-danger field-validation-error"></span>
+                </div>
+                <div class="d-flex justify-content-between small mt-2">
+                    <span class="text-muted fw-semibold">Balance Amount</span>
+                    <strong id="lblBalance">0.00</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+        <a asp-action="Index" class="btn btn-erp-secondary">Cancel</a>
+        <button type="submit" class="btn btn-erp-secondary" onclick="$('#postImmediatelyField').val('false');">
+            Save as Draft
+        </button>
+        <button type="submit" class="btn btn-erp-primary" onclick="$('#postImmediatelyField').val('true');">
+            Save &amp; Post Purchase
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        const catalogProducts = @Html.Raw(productsJson);
+        const existingItems = @Html.Raw(JsonSerializer.Serialize(Model.Items));
+        let rowCounter = 0;
+
+        function buildProductOptions(selectedId) {
+            let html = '<option value="">-- Select Product --</option>';
+            catalogProducts.forEach(function (p) {
+                const sel = p.ProductId === selectedId ? ' selected' : '';
+                html += '<option value="' + p.ProductId + '" data-unit="' + p.Unit + '" data-price="' + p.PurchasePrice + '"' + sel + '>' +
+                    p.ProductName + ' (' + p.ProductCode + ')</option>';
+            });
+            return html;
+        }
+
+        function addPurchaseRow(item) {
+            item = item || { ProductId: 0, Unit: '', Quantity: 1, PurchasePrice: 0, DiscountAmount: 0, TaxPercentage: 0 };
+            const idx = rowCounter++;
+            const row = $(
+                '<tr data-row="' + idx + '">' +
+                    '<td><select name="Items[' + idx + '].ProductId" class="form-select erp-form-control item-product" data-erp-select="true" data-erp-searchable="true" data-erp-search-placeholder="Search product...">' + buildProductOptions(item.ProductId || 0) + '</select></td>' +
+                    '<td><input type="text" class="form-control erp-form-control item-unit bg-light" value="' + (item.Unit || '') + '" readonly /></td>' +
+                    '<td><input name="Items[' + idx + '].Quantity" type="number" step="0.001" min="0.001" class="form-control erp-form-control text-end item-qty" value="' + (item.Quantity || 1) + '" /></td>' +
+                    '<td><input name="Items[' + idx + '].PurchasePrice" type="number" step="0.01" min="0" class="form-control erp-form-control text-end item-price" value="' + (item.PurchasePrice ?? 0) + '" /></td>' +
+                    '<td><input name="Items[' + idx + '].DiscountAmount" type="number" step="0.01" min="0" class="form-control erp-form-control text-end item-discount" value="' + (item.DiscountAmount ?? 0) + '" /></td>' +
+                    '<td><input name="Items[' + idx + '].TaxPercentage" type="number" step="0.01" min="0" max="100" class="form-control erp-form-control text-end item-taxpct" value="' + (item.TaxPercentage ?? 0) + '" /></td>' +
+                    '<td class="text-end align-middle item-taxamt text-muted">0.00</td>' +
+                    '<td class="text-end align-middle fw-semibold item-total">0.00</td>' +
+                    '<td class="text-center align-middle"><button type="button" class="btn-icon btn-icon-delete" title="Remove row" onclick="removePurchaseRow(this)">&times;</button></td>' +
+                '</tr>'
+            );
+            $('#purchaseItemsBody').append(row);
+            initAllErpSelects(row[0]);
+            recalcTotals();
+        }
+
+        function removePurchaseRow(btn) {
+            $(btn).closest('tr').remove();
+            reindexRows();
+            recalcTotals();
+        }
+
+        function reindexRows() {
+            $('#purchaseItemsBody tr').each(function (i) {
+                $(this).find('[name]').each(function () {
+                    const name = $(this).attr('name');
+                    $(this).attr('name', name.replace(/Items\[\d+\]/, 'Items[' + i + ']'));
+                });
+            });
+        }
+
+        function recalcTotals() {
+            let subTotal = 0, discount = 0, tax = 0, grandTotal = 0;
+
+            $('#purchaseItemsBody tr').each(function () {
+                const $r = $(this);
+                const qty = parseFloat($r.find('.item-qty').val()) || 0;
+                const price = parseFloat($r.find('.item-price').val()) || 0;
+                const disc = parseFloat($r.find('.item-discount').val()) || 0;
+                const taxPct = parseFloat($r.find('.item-taxpct').val()) || 0;
+
+                const itemAmt = +(qty * price).toFixed(2);
+                const taxable = Math.max(0, itemAmt - disc);
+                const taxAmt = +(taxable * (taxPct / 100)).toFixed(2);
+                const lineTotal = +(taxable + taxAmt).toFixed(2);
+
+                $r.find('.item-taxamt').text(taxAmt.toFixed(2));
+                $r.find('.item-total').text(lineTotal.toFixed(2));
+
+                subTotal += itemAmt;
+                discount += disc;
+                tax += taxAmt;
+                grandTotal += lineTotal;
+            });
+
+            const paid = parseFloat($('#paidAmountInput').val()) || 0;
+            const balance = grandTotal - paid;
+
+            $('#lblSubTotal').text(subTotal.toFixed(2));
+            $('#lblDiscount').text(discount.toFixed(2));
+            $('#lblTax').text(tax.toFixed(2));
+            $('#lblGrandTotal').text(grandTotal.toFixed(2));
+            $('#lblBalance').text(balance.toFixed(2));
+        }
+
+        $(document).on('change', '.item-product', function () {
+            const $opt = $(this).find('option:selected');
+            const $row = $(this).closest('tr');
+            $row.find('.item-unit').val($opt.data('unit') || '');
+            if ($opt.data('price') !== undefined) {
+                $row.find('.item-price').val($opt.data('price'));
+            }
+            recalcTotals();
+        });
+
+        $(document).on('input', '.item-qty, .item-price, .item-discount, .item-taxpct, #paidAmountInput', recalcTotals);
+
+        $('#purchaseForm').on('submit', function (e) {
+            reindexRows();
+            let validRows = 0;
+            $('#purchaseItemsBody tr').each(function () {
+                if (parseInt($(this).find('.item-product').val(), 10) > 0) validRows++;
+            });
+            if (validRows === 0) {
+                e.preventDefault();
+                showWarningToast('Please add at least one product item.');
+                return;
+            }
+            const paid = parseFloat($('#paidAmountInput').val()) || 0;
+            const grand = parseFloat($('#lblGrandTotal').text()) || 0;
+            if (paid > grand) {
+                e.preventDefault();
+                showWarningToast('Paid amount cannot exceed Grand Total.');
+            }
+        });
+
+        $(document).ready(function () {
+            if (existingItems && existingItems.length > 0) {
+                existingItems.forEach(addPurchaseRow);
+            } else {
+                addPurchaseRow();
+            }
+        });
+    </script>
+}

@@ -1,0 +1,168 @@
+@model IEnumerable<InventoryManagementSystem.ViewModels.StockSummaryRow>
+@using InventoryManagementSystem.Models
+
+@{
+    ViewData["Title"] = "Stock Summary";
+    var categories = ViewBag.Categories as List<Category> ?? new();
+    var products = ViewBag.Products as List<Product> ?? new();
+}
+
+<div class="erp-page-header">
+    <div>
+        <h1 class="erp-page-title">Stock Summary</h1>
+        <p class="erp-page-subtitle">Real-time product stock calculated from opening stock and ledger movements.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Ledger" class="btn btn-erp-secondary">Stock Ledger</a>
+        <a asp-action="Adjustment" class="btn btn-erp-primary">Stock Adjustment</a>
+    </div>
+</div>
+
+<!-- Filters -->
+<form method="get" asp-action="Index" class="erp-panel mb-3 p-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label erp-form-label mb-1">Product</label>
+            <select name="productId" class="form-select erp-form-control" data-erp-select="true" data-erp-searchable="true" data-erp-search-placeholder="Search product...">
+                <option value="">All Products</option>
+                @foreach (var p in products)
+                {
+                    <option value="@p.ProductId" selected="@(ViewBag.ProductId != null && (int)ViewBag.ProductId == p.ProductId)">@p.ProductName (@p.ProductCode)</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-3">
+            <label class="form-label erp-form-label mb-1">Category</label>
+            <select name="categoryId" class="form-select erp-form-control" data-erp-select="true" data-erp-searchable="true" data-erp-search-placeholder="Search category...">
+                <option value="">All Categories</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.CategoryId" selected="@(ViewBag.CategoryId != null && (int)ViewBag.CategoryId == c.CategoryId)">@c.CategoryName</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-2">
+            <label class="form-label erp-form-label mb-1">Stock Status</label>
+            <select name="status" class="form-select erp-form-control" data-erp-select="true">
+                <option value="">All Status</option>
+                <option value="In Stock" selected="@(ViewBag.Status?.ToString() == "In Stock")">In Stock</option>
+                <option value="Low Stock" selected="@(ViewBag.Status?.ToString() == "Low Stock")">Low Stock</option>
+                <option value="Out of Stock" selected="@(ViewBag.Status?.ToString() == "Out of Stock")">Out of Stock</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-erp-primary flex-grow-1" style="height:38px;">Filter</button>
+            <a asp-action="Index" class="btn btn-erp-secondary" style="height:38px;">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="erp-table-toolbar">
+    <div class="erp-search-box">
+        <svg class="erp-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="stockSearch" class="erp-search-input" placeholder="Search products..." />
+    </div>
+    <div class="erp-pagesize-wrap">
+        <label for="stockPageSize">Show</label>
+        <select id="stockPageSize" class="form-select erp-pagesize-select" data-erp-select="true" data-erp-variant="compact">
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+        </select>
+        <span>entries</span>
+    </div>
+</div>
+
+<div class="erp-table-wrap">
+    <div class="table-responsive">
+        <table class="erp-table erp-table-stack" id="stockTable">
+            <thead>
+                <tr>
+                    <th class="erp-sortable" data-sort="code" tabindex="0">Code <span class="erp-sort-icon">↕</span></th>
+                    <th class="erp-sortable" data-sort="name" tabindex="0">Product Name <span class="erp-sort-icon">↕</span></th>
+                    <th class="erp-sortable" data-sort="category" tabindex="0">Category <span class="erp-sort-icon">↕</span></th>
+                    <th>Unit</th>
+                    <th class="text-end">Opening</th>
+                    <th class="text-end">Purchased</th>
+                    <th class="text-end">Sold</th>
+                    <th class="erp-sortable text-end" data-sort="current" tabindex="0">Current Stock <span class="erp-sort-icon">↕</span></th>
+                    <th class="text-end">Min Stock</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="stockTableBody">
+                @if (Model.Any())
+                {
+                    foreach (var row in Model)
+                    {
+                        var badge = row.StockStatus switch
+                        {
+                            "In Stock" => "erp-badge-active",
+                            "Low Stock" => "erp-badge-warning",
+                            _ => "erp-badge-inactive"
+                        };
+                        <tr data-code="@row.ProductCode"
+                            data-name="@row.ProductName"
+                            data-category="@row.CategoryName"
+                            data-current="@row.CurrentStock"
+                            data-search="@($"{row.ProductCode} {row.ProductName} {row.CategoryName} {row.StockStatus}")">
+                            <td data-label="Code" class="fw-semibold text-erp-primary">@row.ProductCode</td>
+                            <td data-label="Product Name" class="erp-table-name">@row.ProductName</td>
+                            <td data-label="Category">@row.CategoryName</td>
+                            <td data-label="Unit">@row.Unit</td>
+                            <td data-label="Opening" class="text-end">@row.OpeningStock.ToString("0.###")</td>
+                            <td data-label="Purchased" class="text-end text-success">@row.TotalPurchased.ToString("0.###")</td>
+                            <td data-label="Sold" class="text-end text-danger">@row.TotalSold.ToString("0.###")</td>
+                            <td data-label="Current Stock" class="text-end fw-bold">@row.CurrentStock.ToString("0.###")</td>
+                            <td data-label="Min Stock" class="text-end text-muted">@row.MinimumStock.ToString("0.###")</td>
+                            <td data-label="Status"><span class="erp-badge @badge">@row.StockStatus</span></td>
+                            <td data-label="Actions" class="text-end">
+                                <div class="erp-actions-cell">
+                                    <a asp-action="Ledger" asp-route-productId="@row.ProductId" class="btn-icon btn-icon-edit" title="View Ledger">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                    </a>
+                                    <a asp-action="Adjustment" asp-route-productId="@row.ProductId" class="btn-icon btn-icon-neutral" title="Adjust Stock">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr class="erp-no-data-row">
+                        <td colspan="11" class="erp-empty-cell">
+                            <div class="erp-empty-state">
+                                <div class="erp-empty-title">No stock records match the selected filters</div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="erp-table-footer">
+        <div id="stockTableInfo">Showing 0 to 0 of 0 entries</div>
+        <ul class="erp-pagination" id="stockPagination"></ul>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            initErpTable({
+                table: '#stockTable',
+                tbody: '#stockTableBody',
+                search: '#stockSearch',
+                pageSize: '#stockPageSize',
+                info: '#stockTableInfo',
+                pagination: '#stockPagination',
+                numericSortCols: ['current'],
+                colCount: 11,
+                emptyTitle: 'No matching products'
+            });
+        });
+    </script>
+}

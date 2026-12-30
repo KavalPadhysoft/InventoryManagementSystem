@@ -1,0 +1,268 @@
+@model IEnumerable<InventoryManagementSystem.Models.Purchase>
+@using InventoryManagementSystem.Models
+
+@{
+    ViewData["Title"] = "Purchases";
+    var suppliers = ViewBag.Suppliers as List<Supplier> ?? new();
+}
+
+@Html.AntiForgeryToken()
+
+<div class="erp-page-header">
+    <div>
+        <h1 class="erp-page-title">Purchases</h1>
+        <p class="erp-page-subtitle">Manage supplier purchases, draft orders, and posted stock receipts.</p>
+    </div>
+
+    <a asp-action="Create" class="btn btn-erp-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>New Purchase</span>
+    </a>
+</div>
+
+<!-- Server-side Filters -->
+<form method="get" asp-action="Index" class="erp-panel mb-3 p-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-6 col-md-2">
+            <label class="form-label erp-form-label mb-1">From Date</label>
+            <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm erp-form-control" style="height:38px;" />
+        </div>
+        <div class="col-12 col-sm-6 col-md-2">
+            <label class="form-label erp-form-label mb-1">To Date</label>
+            <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm erp-form-control" style="height:38px;" />
+        </div>
+        <div class="col-12 col-sm-6 col-md-3">
+            <label class="form-label erp-form-label mb-1">Supplier</label>
+            <select name="supplierId" class="form-select erp-form-control" style="height:38px;" data-erp-select="true" data-erp-searchable="true" data-erp-search-placeholder="Search supplier...">
+                <option value="">All Suppliers</option>
+                @foreach (var s in suppliers)
+                {
+                    <option value="@s.SupplierId" selected="@(ViewBag.SupplierId != null && (int)ViewBag.SupplierId == s.SupplierId)">@s.SupplierName</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-2">
+            <label class="form-label erp-form-label mb-1">Status</label>
+            <select name="status" class="form-select erp-form-control" style="height:38px;" data-erp-select="true">
+                <option value="">All Status</option>
+                <option value="Draft" selected="@(ViewBag.Status?.ToString() == "Draft")">Draft</option>
+                <option value="Posted" selected="@(ViewBag.Status?.ToString() == "Posted")">Posted</option>
+                <option value="Cancelled" selected="@(ViewBag.Status?.ToString() == "Cancelled")">Cancelled</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-erp-primary flex-grow-1" style="height:38px;">Filter</button>
+            <a asp-action="Index" class="btn btn-erp-secondary" style="height:38px;">Reset</a>
+        </div>
+    </div>
+</form>
+
+<!-- Search & Page Size -->
+<div class="erp-table-toolbar">
+    <div class="erp-search-box">
+        <svg class="erp-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search" id="purchaseSearch" class="erp-search-input" placeholder="Search purchase # or supplier..." />
+    </div>
+    <div class="erp-pagesize-wrap">
+        <label for="purchasePageSize">Show</label>
+        <select id="purchasePageSize" class="form-select erp-pagesize-select" data-erp-select="true" data-erp-variant="compact">
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+        </select>
+        <span>entries</span>
+    </div>
+</div>
+
+<!-- Purchases Table -->
+<div class="erp-table-wrap">
+    <div class="table-responsive">
+        <table class="erp-table erp-table-stack" id="purchasesTable">
+            <thead>
+                <tr>
+                    <th class="erp-sortable" data-sort="number" tabindex="0">Purchase # <span class="erp-sort-icon">↕</span></th>
+                    <th class="erp-sortable" data-sort="date" tabindex="0">Date <span class="erp-sort-icon">↕</span></th>
+                    <th class="erp-sortable" data-sort="supplier" tabindex="0">Supplier <span class="erp-sort-icon">↕</span></th>
+                    <th class="erp-sortable text-end" data-sort="subtotal" tabindex="0">SubTotal <span class="erp-sort-icon">↕</span></th>
+                    <th class="erp-sortable text-end" data-sort="grandtotal" tabindex="0">Grand Total <span class="erp-sort-icon">↕</span></th>
+                    <th class="text-end">Paid</th>
+                    <th class="text-end">Balance</th>
+                    <th class="erp-sortable" data-sort="status" tabindex="0">Status <span class="erp-sort-icon">↕</span></th>
+                    <th class="text-end" style="width: 155px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="purchasesTableBody">
+                @if (Model.Any())
+                {
+                    foreach (var p in Model)
+                    {
+                        var badgeClass = p.Status switch
+                        {
+                            TransactionStatus.Posted => "erp-badge-active",
+                            TransactionStatus.Cancelled => "erp-badge-inactive",
+                            _ => "erp-badge-draft"
+                        };
+                        <tr data-number="@p.PurchaseNumber"
+                            data-date="@p.PurchaseDate.ToString("yyyy-MM-dd")"
+                            data-supplier="@(p.Supplier?.SupplierName ?? "")"
+                            data-subtotal="@p.SubTotal"
+                            data-grandtotal="@p.GrandTotal"
+                            data-status="@p.Status"
+                            data-search="@($"{p.PurchaseNumber} {p.Supplier?.SupplierName} {p.Status}")">
+                            <td data-label="Purchase #" class="fw-semibold">
+                                <a asp-action="Details" asp-route-id="@p.PurchaseId" class="text-erp-primary text-decoration-none">@p.PurchaseNumber</a>
+                            </td>
+                            <td data-label="Date" class="text-nowrap">@p.PurchaseDate.ToString("dd MMM yyyy")</td>
+                            <td data-label="Supplier" class="erp-table-name">@(p.Supplier?.SupplierName ?? "—")</td>
+                            <td data-label="SubTotal" class="text-end text-nowrap">@p.SubTotal.ToString("N2")</td>
+                            <td data-label="Grand Total" class="text-end text-nowrap fw-semibold">@p.GrandTotal.ToString("N2")</td>
+                            <td data-label="Paid" class="text-end text-nowrap">@p.PaidAmount.ToString("N2")</td>
+                            <td data-label="Balance" class="text-end text-nowrap">@p.BalanceAmount.ToString("N2")</td>
+                            <td data-label="Status"><span class="erp-badge @badgeClass">@p.Status</span></td>
+                            <td data-label="Actions" class="text-end">
+                                <div class="erp-actions-cell">
+                                    <a asp-action="Details" asp-route-id="@p.PurchaseId" class="btn-icon btn-icon-edit" title="View Details">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </a>
+                                    @if (p.Status == TransactionStatus.Draft)
+                                    {
+                                        <a asp-action="Create" asp-route-id="@p.PurchaseId" class="btn-icon btn-icon-edit" title="Edit Draft">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                        </a>
+                                        <button type="button" class="btn-icon btn-icon-success" title="Post Purchase" onclick="confirmAction('post', @p.PurchaseId, '@p.PurchaseNumber')">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </button>
+                                        <button type="button" class="btn-icon btn-icon-delete" title="Delete Draft" onclick="confirmAction('delete', @p.PurchaseId, '@p.PurchaseNumber')">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                                        </button>
+                                    }
+                                    else if (p.Status == TransactionStatus.Posted)
+                                    {
+                                        <button type="button" class="btn-icon btn-icon-delete" title="Cancel Purchase" onclick="confirmAction('cancel', @p.PurchaseId, '@p.PurchaseNumber')">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr class="erp-no-data-row">
+                        <td colspan="9" class="erp-empty-cell">
+                            <div class="erp-empty-state">
+                                <div class="erp-empty-title">No purchases found</div>
+                                <p class="erp-empty-text">Click "New Purchase" to record your first purchase.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="erp-table-footer">
+        <div id="purchaseTableInfo">Showing 0 to 0 of 0 entries</div>
+        <ul class="erp-pagination" id="purchasePagination"></ul>
+    </div>
+</div>
+
+<!-- Confirm Action Modal -->
+<div class="modal fade erp-modal" id="actionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center pt-4 pb-3 px-4">
+                <h5 class="fw-bold mb-2" id="actionModalTitle">Confirm</h5>
+                <p class="text-muted small mb-0" id="actionModalMsg"></p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-erp-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-erp-primary" id="btnConfirmAction" onclick="executeAction()">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let actionModal, pendingType = '', pendingId = 0;
+
+        $(document).ready(function () {
+            actionModal = new bootstrap.Modal(document.getElementById('actionModal'));
+            initErpTable({
+                table: '#purchasesTable',
+                tbody: '#purchasesTableBody',
+                search: '#purchaseSearch',
+                pageSize: '#purchasePageSize',
+                info: '#purchaseTableInfo',
+                pagination: '#purchasePagination',
+                numericSortCols: ['subtotal', 'grandtotal'],
+                colCount: 9,
+                emptyTitle: 'No matching purchases'
+            });
+
+            @if (TempData["SuccessToast"] != null) { <text>showSuccessToast('@Html.Raw(TempData["SuccessToast"])');</text> }
+            @if (TempData["ErrorToast"] != null) { <text>showErrorToast('@Html.Raw(TempData["ErrorToast"])');</text> }
+            @if (TempData["WarningToast"] != null) { <text>showWarningToast('@Html.Raw(TempData["WarningToast"])');</text> }
+        });
+
+        function confirmAction(type, id, number) {
+            pendingType = type;
+            pendingId = id;
+            const $btn = $('#btnConfirmAction');
+            $btn.removeClass('btn-erp-primary btn-erp-danger');
+
+            if (type === 'post') {
+                $('#actionModalTitle').text('Post Purchase?');
+                $('#actionModalMsg').text('Posting ' + number + ' will increase product stock and lock the transaction.');
+                $btn.addClass('btn-erp-primary').text('Yes, Post');
+            } else if (type === 'cancel') {
+                $('#actionModalTitle').text('Cancel Purchase?');
+                $('#actionModalMsg').text('Cancelling ' + number + ' will reverse its stock entries.');
+                $btn.addClass('btn-erp-danger').text('Yes, Cancel');
+            } else {
+                $('#actionModalTitle').text('Delete Draft?');
+                $('#actionModalMsg').text('Are you sure you want to delete draft ' + number + '?');
+                $btn.addClass('btn-erp-danger').text('Delete');
+            }
+            actionModal.show();
+        }
+
+        function executeAction() {
+            const urlMap = {
+                post: '@Url.Action("Post", "Purchase")',
+                cancel: '@Url.Action("Cancel", "Purchase")',
+                delete: '@Url.Action("Delete", "Purchase")'
+            };
+            const token = $('input[name="__RequestVerificationToken"]').first().val();
+            const $btn = $('#btnConfirmAction').prop('disabled', true);
+
+            $.ajax({
+                url: urlMap[pendingType],
+                type: 'POST',
+                data: { id: pendingId },
+                headers: { 'RequestVerificationToken': token },
+                success: function (res) {
+                    $btn.prop('disabled', false);
+                    actionModal.hide();
+                    if (res && res.success) {
+                        queueToast('success', res.message);
+                        location.reload();
+                    } else {
+                        showErrorToast((res && res.message) || 'Action failed.');
+                    }
+                },
+                error: function () {
+                    $btn.prop('disabled', false);
+                    actionModal.hide();
+                    showErrorToast('Unable to complete request. Please try again.');
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,543 @@
+@model IEnumerable<InventoryManagementSystem.Models.Category>
+
+@{
+    ViewData["Title"] = "Categories";
+}
+
+@Html.AntiForgeryToken()
+
+<!-- Page Header -->
+<div class="erp-page-header">
+    <div>
+        <h1 class="erp-page-title">Categories</h1>
+        <p class="erp-page-subtitle">Manage product categories used across your inventory.</p>
+    </div>
+
+    <button type="button"
+            class="btn btn-erp-primary"
+            onclick="openCategoryForm()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>Add Category</span>
+    </button>
+</div>
+
+<!-- Table Controls Toolbar -->
+<div class="erp-table-toolbar">
+    <div class="erp-search-box">
+        <svg class="erp-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search"
+               id="categorySearch"
+               class="erp-search-input"
+               placeholder="Search categories..."
+               aria-label="Search categories" />
+    </div>
+
+    <div class="erp-pagesize-wrap">
+        <label for="categoryPageSize">Show</label>
+        <select id="categoryPageSize"
+                class="form-select erp-pagesize-select"
+                data-erp-select="true"
+                data-erp-variant="compact"
+                aria-label="Rows per page">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+        </select>
+        <span>entries</span>
+    </div>
+</div>
+
+<!-- Categories Data Table -->
+<div class="erp-table-wrap">
+    <div class="table-responsive">
+        <table class="erp-table erp-table-stack" id="categoriesTable">
+            <thead>
+                <tr>
+                    <th class="erp-sortable" data-sort="name" tabindex="0">
+                        Category Name <span class="erp-sort-icon">↕</span>
+                    </th>
+                    <th class="erp-sortable" data-sort="description" tabindex="0">
+                        Description <span class="erp-sort-icon">↕</span>
+                    </th>
+                    <th class="erp-sortable" data-sort="status" style="width: 140px;" tabindex="0">
+                        Status <span class="erp-sort-icon">↕</span>
+                    </th>
+                    <th style="width: 120px;" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="categoriesTableBody">
+                @if (Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr data-name="@item.CategoryName.ToLowerInvariant()"
+                            data-description="@((item.Description ?? "").ToLowerInvariant())"
+                            data-status="@(item.IsActive ? "active" : "inactive")">
+                            <td data-label="Category Name" class="erp-table-name">
+                                @item.CategoryName
+                            </td>
+                            <td data-label="Description" class="erp-table-desc">
+                                @(string.IsNullOrWhiteSpace(item.Description) ? "—" : item.Description)
+                            </td>
+                            <td data-label="Status">
+                                @if (item.IsActive)
+                                {
+                                    <span class="erp-badge erp-badge-active">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="erp-badge erp-badge-inactive">Inactive</span>
+                                }
+                            </td>
+                            <td data-label="Actions" class="text-end">
+                                <div class="erp-actions-cell">
+                                    <button type="button"
+                                            class="btn-icon btn-icon-edit"
+                                            title="Edit Category"
+                                            aria-label="Edit @item.CategoryName"
+                                            onclick="openCategoryForm(@item.CategoryId)">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                        </svg>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn-icon btn-icon-delete"
+                                            title="Delete Category"
+                                            aria-label="Delete @item.CategoryName"
+                                            data-id="@item.CategoryId"
+                                            data-name="@item.CategoryName"
+                                            onclick="confirmDeleteFromBtn(this)">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <polyline points="3 6 5 6 21 6"/>
+                                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                                            <path d="M10 11v6"/>
+                                            <path d="M14 11v6"/>
+                                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr class="erp-no-data-row">
+                        <td colspan="4" class="erp-empty-cell">
+                            <div class="erp-empty-state">
+                                <div class="erp-empty-icon">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                                    </svg>
+                                </div>
+                                <div class="erp-empty-title">No categories found</div>
+                                <p class="erp-empty-text">Click "Add Category" to create your first category.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination & Info Footer -->
+    <div class="erp-table-footer">
+        <div id="categoryTableInfo">Showing 0 to 0 of 0 entries</div>
+        <ul class="erp-pagination" id="categoryPagination"></ul>
+    </div>
+</div>
+
+<!-- Add / Edit Category Modal -->
+<div class="modal fade erp-modal" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="categoryModalTitle">Category</h5>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body" id="categoryModalBody">
+                <div class="text-center py-4 text-muted">
+                    <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
+                    Loading...
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade erp-modal" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+
+            <div class="modal-body text-center pt-4 pb-3 px-4">
+                <div class="erp-delete-icon">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+
+                <h5 class="fw-bold mb-2" id="deleteModalTitle">Delete Category?</h5>
+                <p class="text-muted small mb-0">
+                    Are you sure you want to delete <strong class="text-dark" id="deleteCategoryName"></strong>?
+                    This action cannot be undone.
+                </p>
+            </div>
+
+            <div class="modal-footer justify-content-center">
+                <button type="button"
+                        class="btn btn-erp-secondary"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <button type="button"
+                        id="btnConfirmDelete"
+                        class="btn btn-erp-danger"
+                        onclick="deleteCategory()">
+                    <span class="spinner-border spinner-border-sm d-none"
+                          id="deleteSpinner"
+                          role="status"
+                          aria-hidden="true"></span>
+                    <span id="deleteBtnText">Delete</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let categoryModal;
+        let deleteModal;
+        let selectedCategoryId = 0;
+
+        // Lightweight client-side DataTable state
+        let allRows = [];
+        let filteredRows = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        let sortColumn = null;
+        let sortDirection = 'asc';
+
+        $(document).ready(function () {
+            categoryModal = new bootstrap.Modal(document.getElementById('categoryModal'));
+            deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+
+            // Capture data rows
+            allRows = $('#categoriesTableBody tr').not('.erp-no-data-row').toArray();
+            filteredRows = allRows.slice();
+
+            $('#categorySearch').on('input', function () {
+                currentPage = 1;
+                applyFilterAndSort();
+            });
+
+            $('#categoryPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#categoriesTable thead th.erp-sortable').on('click keydown', function (e) {
+                if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') {
+                    return;
+                }
+                e.preventDefault();
+                const col = $(this).data('sort');
+                if (sortColumn === col) {
+                    sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+                } else {
+                    sortColumn = col;
+                    sortDirection = 'asc';
+                }
+                updateSortIndicators();
+                applyFilterAndSort();
+            });
+
+            // Sync Active/Inactive switch label inside the modal form
+            $(document).on('change', '#categoryIsActiveSwitch', function () {
+                $('#categoryStatusLabel').text(this.checked ? 'Active' : 'Inactive');
+            });
+
+            renderTable();
+        });
+
+        function updateSortIndicators() {
+            $('#categoriesTable thead th.erp-sortable').each(function () {
+                const th = $(this);
+                const col = th.data('sort');
+                th.removeClass('sort-asc sort-desc');
+                const icon = th.find('.erp-sort-icon');
+                if (col === sortColumn) {
+                    th.addClass(sortDirection === 'asc' ? 'sort-asc' : 'sort-desc');
+                    icon.text(sortDirection === 'asc' ? '↑' : '↓');
+                } else {
+                    icon.text('↕');
+                }
+            });
+        }
+
+        function applyFilterAndSort() {
+            const query = ($('#categorySearch').val() || '').trim().toLowerCase();
+
+            filteredRows = allRows.filter(function (row) {
+                if (!query) return true;
+                const name = String($(row).data('name') || '');
+                const desc = String($(row).data('description') || '');
+                const status = String($(row).data('status') || '');
+                return name.includes(query) || desc.includes(query) || status.includes(query);
+            });
+
+            if (sortColumn) {
+                filteredRows.sort(function (a, b) {
+                    const valA = String($(a).data(sortColumn) || '');
+                    const valB = String($(b).data(sortColumn) || '');
+                    if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+                    if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+                    return 0;
+                });
+            }
+
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = $('#categoriesTableBody');
+            const total = filteredRows.length;
+
+            // If DB has zero rows originally, keep the initial empty state row
+            if (allRows.length === 0) {
+                $('#categoryTableInfo').text('Showing 0 to 0 of 0 entries');
+                $('#categoryPagination').empty();
+                return;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            tbody.find('.erp-search-empty-row').remove();
+            $(allRows).hide();
+
+            if (total === 0) {
+                tbody.append(
+                    '<tr class="erp-search-empty-row">' +
+                        '<td colspan="4" class="erp-empty-cell">' +
+                            '<div class="erp-empty-state">' +
+                                '<div class="erp-empty-title">No matching categories</div>' +
+                                '<p class="erp-empty-text">Try adjusting your search query.</p>' +
+                            '</div>' +
+                        '</td>' +
+                    '</tr>'
+                );
+                $('#categoryTableInfo').text('Showing 0 to 0 of 0 entries');
+                $('#categoryPagination').empty();
+                return;
+            }
+
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, total);
+
+            for (let i = startIdx; i < endIdx; i++) {
+                tbody.append(filteredRows[i]);
+                $(filteredRows[i]).show();
+            }
+
+            $('#categoryTableInfo').text(
+                'Showing ' + (startIdx + 1) + ' to ' + endIdx + ' of ' + total + ' entries'
+            );
+
+            renderPagination(totalPages);
+        }
+
+        function renderPagination(totalPages) {
+            const container = $('#categoryPagination');
+            container.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevBtn = $('<button type="button" class="erp-page-btn" aria-label="Previous page">&laquo;</button>');
+            prevBtn.prop('disabled', currentPage === 1);
+            prevBtn.on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+            container.append($('<li></li>').append(prevBtn));
+
+            for (let p = 1; p <= totalPages; p++) {
+                const pageBtn = $('<button type="button" class="erp-page-btn"></button>').text(p);
+                if (p === currentPage) {
+                    pageBtn.addClass('active').attr('aria-current', 'page');
+                }
+                pageBtn.on('click', (function (pageNum) {
+                    return function () {
+                        currentPage = pageNum;
+                        renderTable();
+                    };
+                })(p));
+                container.append($('<li></li>').append(pageBtn));
+            }
+
+            const nextBtn = $('<button type="button" class="erp-page-btn" aria-label="Next page">&raquo;</button>');
+            nextBtn.prop('disabled', currentPage === totalPages);
+            nextBtn.on('click', function () {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+            container.append($('<li></li>').append(nextBtn));
+        }
+
+        // Open same partial for Add and Edit
+        function openCategoryForm(id = 0) {
+            const url = '@Url.Action("Form", "Category")' + '?id=' + id;
+
+            $('#categoryModalTitle').text(id === 0 ? 'Add Category' : 'Edit Category');
+            $('#categoryModalBody').html(
+                '<div class="text-center py-4 text-muted">' +
+                    '<div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>' +
+                    'Loading...' +
+                '</div>'
+            );
+            categoryModal.show();
+
+            $.get(url, function (html) {
+                $('#categoryModalBody').html(html);
+                $.validator.unobtrusive.parse('#categoryForm');
+            }).fail(function () {
+                categoryModal.hide();
+                showErrorToast('Unable to load the category form. Please try again.');
+            });
+        }
+
+        function setSaveLoading(isLoading) {
+            const btn = $('#btnSaveCategory');
+            btn.prop('disabled', isLoading);
+            $('#saveCategorySpinner').toggleClass('d-none', !isLoading);
+            $('#saveCategoryIcon').toggleClass('d-none', isLoading);
+            $('#saveCategoryText').text(isLoading ? 'Saving...' : 'Save Category');
+        }
+
+        // Submit shared Add/Edit form
+        $(document).on('submit', '#categoryForm', function (e) {
+            e.preventDefault();
+
+            const form = $(this);
+            const nameInput = form.find('#CategoryName');
+            if (nameInput.length) {
+                nameInput.val((nameInput.val() || '').trim());
+            }
+
+            if (!form.valid()) {
+                showWarningToast('Please complete all required fields.');
+                return;
+            }
+
+            setSaveLoading(true);
+
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: form.serialize(),
+                success: function (response) {
+                    if (typeof response === 'object' && response !== null) {
+                        if (response.success) {
+                            categoryModal.hide();
+                            queueToast('success', response.message || 'Category saved successfully.');
+                            location.reload();
+                        } else {
+                            setSaveLoading(false);
+                            showErrorToast(response.message || 'Unable to save category. Please try again.');
+                        }
+                    } else {
+                        // Server returned the partial view with validation errors (e.g., duplicate name)
+                        $('#categoryModalBody').html(response);
+                        $.validator.unobtrusive.parse('#categoryForm');
+
+                        const errorText = $('#categoryForm .field-validation-error')
+                            .filter(function () { return $(this).text().trim().length > 0; })
+                            .first()
+                            .text()
+                            .trim();
+
+                        showWarningToast(errorText || 'Please review the highlighted fields and try again.');
+                    }
+                },
+                error: function () {
+                    setSaveLoading(false);
+                    showErrorToast('Unable to save category. Please try again.');
+                }
+            });
+        });
+
+        // Safe delete trigger reading from data attributes
+        function confirmDeleteFromBtn(btn) {
+            const id = $(btn).data('id');
+            const name = $(btn).data('name');
+            confirmDelete(id, name);
+        }
+
+        // Open delete confirmation modal
+        function confirmDelete(id, name) {
+            selectedCategoryId = id;
+            $('#deleteCategoryName').text(name);
+            setDeleteLoading(false);
+            deleteModal.show();
+        }
+
+        function setDeleteLoading(isLoading) {
+            $('#btnConfirmDelete').prop('disabled', isLoading);
+            $('#deleteSpinner').toggleClass('d-none', !isLoading);
+            $('#deleteBtnText').text(isLoading ? 'Deleting...' : 'Delete');
+        }
+
+        // Delete category after confirmation
+        function deleteCategory() {
+            const token = $('input[name="__RequestVerificationToken"]').first().val();
+            setDeleteLoading(true);
+
+            $.ajax({
+                url: '@Url.Action("Delete", "Category")',
+                type: 'POST',
+                data: { id: selectedCategoryId },
+                headers: { 'RequestVerificationToken': token },
+                success: function (response) {
+                    if (response && response.success) {
+                        deleteModal.hide();
+                        queueToast('success', response.message || 'Category deleted successfully.');
+                        location.reload();
+                    } else {
+                        setDeleteLoading(false);
+                        showErrorToast((response && response.message) || 'Unable to delete category.');
+                    }
+                },
+                error: function (xhr) {
+                    setDeleteLoading(false);
+                    console.error(xhr.responseText);
+                    showErrorToast('Unable to delete category. Please try again.');
+                }
+            });
+        }
+    </script>
+}
